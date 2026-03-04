@@ -1,0 +1,6 @@
+# Ignore node_modules
+.venv/
+__pycache__/
+
+# Ignore IDE files
+.vscode/

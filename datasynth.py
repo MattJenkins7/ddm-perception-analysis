@@ -3,6 +3,12 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+# ---------------------------------------------------------------------------
+# .\.venv\Scripts\python.exe datasynth.py
+# >>   ".\shapefile\Boundary-line-historic-counties_region.shp"
+# >>   ".\output"
+# >>   --format both --mode points --method METHOD --copies N
+# ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
 # utilities for creating synthetic geospatial attribute datasets and
@@ -199,29 +205,20 @@ def _spectral_points_in_polygon(poly, count, seed=None):
 def create_point_datasets(
     shapefile_path: str,
     output_dir: str,
-    method: str = "random",
     num_copies: int = 5,
     file_format: str = "shapefile",
+    total_points: int = 10000,
 ):
-    """Produce point datasets according to a sampling method.
-
-    *method* must be one of ``random``, ``grid``, ``poisson`` or ``spectral``.
-    For each copy we generate a new set of synthetic polygon attributes (so that
-    the populations vary) and then place one point per~unit population inside
-    its polygon using the chosen method.
-    
-    file_format: 'shapefile', 'geojson', or 'both'
     """
-    sampler = {
+    For each synthetic map, generate attributes once, then create point datasets for each method (random, grid, poisson, spectral) using the same attributes. Each output has total_points points.
+    """
+    methods = ["random", "grid", "poisson", "spectral"]
+    samplers = {
         "random": _random_points_in_polygon,
         "grid": _grid_points_in_polygon,
         "poisson": _poisson_points_in_polygon,
         "spectral": _spectral_points_in_polygon,
-    }.get(method)
-    if sampler is None:
-        # use double braces to avoid invalid escape sequence warnings
-        raise ValueError(f"unknown method '{{method}}'; see --method help")
-
+    }
     if not os.path.exists(output_dir):
         os.makedirs(output_dir, exist_ok=True)
 
@@ -236,27 +233,44 @@ def create_point_datasets(
         g = gdf.copy()
         g = g.drop(columns=[c for c in g.columns if c != g.geometry.name])
         g = g.join(attrs)
-        # collect all points
-        pts = []
-        for idx, row in g.iterrows():
-            count = int(row["population"])
-            poly = row.geometry
-            samples = sampler(poly, count, seed=seed + idx)
-            for pt in samples:
-                pts.append({"geometry": pt, "poly_id": idx})
-        point_gdf = gpd.GeoDataFrame(pts, crs=gdf.crs)
-        
-        if file_format in ("shapefile", "both"):
-            outname = f"points_{method}_{i}.shp"
-            outpath = os.path.join(output_dir, outname)
-            point_gdf.to_file(outpath)
-            print(f"wrote {outpath} ({len(point_gdf)} points)")
-        
-        if file_format in ("geojson", "both"):
-            outname = f"points_{method}_{i}.geojson"
-            outpath = os.path.join(output_dir, outname)
-            point_gdf.to_file(outpath, driver="GeoJSON")
-            print(f"wrote {outpath} ({len(point_gdf)} points)")
+        total_population = g["population"].sum()
+        for method in methods:
+            sampler = samplers[method]
+            pts = []
+            for idx, row in g.iterrows():
+                pop = int(row["population"])
+                if total_population > 0:
+                    count = int(round(pop / total_population * total_points))
+                else:
+                    count = 0
+                poly = row.geometry
+                samples = sampler(poly, count, seed=seed + idx)
+                for pt in samples:
+                    pts.append({"geometry": pt, "poly_id": idx})
+            # Adjust for rounding errors
+            if len(pts) < total_points:
+                rng = np.random.default_rng(seed)
+                extra_needed = total_points - len(pts)
+                poly_indices = rng.choice(g.index, size=extra_needed)
+                for idx in poly_indices:
+                    poly = g.loc[idx].geometry
+                    samples = sampler(poly, 1, seed=seed + idx + 10000)
+                    for pt in samples:
+                        pts.append({"geometry": pt, "poly_id": idx})
+            elif len(pts) > total_points:
+                rng = np.random.default_rng(seed)
+                pts = list(rng.choice(pts, size=total_points, replace=False))
+            point_gdf = gpd.GeoDataFrame(pts, crs=gdf.crs)
+            if file_format in ("shapefile", "both"):
+                outname = f"{i}_{method}_points.shp"
+                outpath = os.path.join(output_dir, outname)
+                point_gdf.to_file(outpath)
+                print(f"wrote {outpath} ({len(point_gdf)} points)")
+            if file_format in ("geojson", "both"):
+                outname = f"{i}_{method}_points.geojson"
+                outpath = os.path.join(output_dir, outname)
+                point_gdf.to_file(outpath, driver="GeoJSON")
+                print(f"wrote {outpath} ({len(point_gdf)} points)")
 
 
 if __name__ == "__main__":
@@ -281,17 +295,18 @@ if __name__ == "__main__":
         default="polygons",
         help="whether to create attribute polygons (the original behaviour) or point datasets",
     )
-    parser.add_argument(
-        "--method",
-        choices=["random", "grid", "poisson", "spectral"],
-        default="random",
-        help="sampling method to use when --mode=points",
-    )
+    # Method argument is now ignored for points mode; all four are generated
     parser.add_argument(
         "--format",
         choices=["shapefile", "geojson", "both"],
         default="shapefile",
         help="output file format: shapefile, geojson, or both",
+    )
+    parser.add_argument(
+        "--total-points",
+        type=int,
+        default=10000,
+        help="total number of points per output file when --mode=points (default 10000)",
     )
     args = parser.parse_args()
 
@@ -299,5 +314,9 @@ if __name__ == "__main__":
         create_synthetic_datasets(args.shapefile, args.output_dir, args.copies, args.format)
     else:
         create_point_datasets(
-            args.shapefile, args.output_dir, method=args.method, num_copies=args.copies, file_format=args.format
+            args.shapefile,
+            args.output_dir,
+            num_copies=args.copies,
+            file_format=args.format,
+            total_points=args.total_points,
         )
