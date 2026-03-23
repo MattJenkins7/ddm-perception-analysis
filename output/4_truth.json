@@ -1,0 +1,48 @@
+{
+  "map_id": 4,
+  "base_seed": 1733481186,
+  "seed": 1733481190,
+  "total_points": 20000,
+  "cluster_intensity_pct": 50.097,
+  "primary_clusters": 2,
+  "secondary_clusters": 2,
+  "cluster_domain": "map",
+  "clusters": [
+    {
+      "cluster_id": 1,
+      "level": "primary",
+      "poly_id": null,
+      "center_x": 60273.3725090547,
+      "center_y": 60993.4472283743,
+      "sigma": 7683.749084919418,
+      "strength": 1.0
+    },
+    {
+      "cluster_id": 2,
+      "level": "primary",
+      "poly_id": null,
+      "center_x": 7773.60380282277,
+      "center_y": 30531.55092936775,
+      "sigma": 7683.749084919418,
+      "strength": 1.0
+    },
+    {
+      "cluster_id": 3,
+      "level": "secondary",
+      "poly_id": null,
+      "center_x": 97434.72110026354,
+      "center_y": 43034.85901938343,
+      "sigma": 12806.248474865699,
+      "strength": 0.65
+    },
+    {
+      "cluster_id": 4,
+      "level": "secondary",
+      "poly_id": null,
+      "center_x": 64002.2127037561,
+      "center_y": 32061.259692638505,
+      "sigma": 12806.248474865699,
+      "strength": 0.65
+    }
+  ]
+}
