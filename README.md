@@ -118,7 +118,8 @@ Depending on mode/format, outputs include:
 
 - Polygon outputs: `synth_<i>.shp` and/or `synth_<i>.geojson`
 - Point outputs: `<i>_<method>_points.shp` and/or `.geojson`
-  - Methods: `random`, `grid`, `poisson`, `spectral`
+  - Methods: `random`, `grid`, `poisson`, `spectral`, `hybrid`
+  - `hybrid`: grid-guided Poisson sampling with soft jitter to keep the contrast of a structured layout without the rigid look of a pure grid
 - Truth metadata: `<i>_truth.json`
   - Includes `base_seed`, per-copy `seed`, cluster parameters, and centers.
 

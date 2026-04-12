@@ -14,8 +14,8 @@ def crop_pngs_in_directory(directory: Path) -> None:
         with Image.open(png_path) as img:
             width, height = img.size
 
-            left_crop = 100
-            right_crop = 380
+            left_crop = 135
+            right_crop = 390
             min_required_width = left_crop + right_crop + 1
 
             if width < min_required_width:
