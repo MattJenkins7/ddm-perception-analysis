@@ -7,10 +7,8 @@ import pandas as pd
 
 
 class SyntheticDataGenerator:
-    """Create synthetic polygon attributes and point datasets from a base map."""
 
     def _random_series(self, length, low=0, high=1, dtype=float, seed=None):
-        """Generate reproducible random series."""
         if seed is not None:
             rng = np.random.default_rng(seed)
             if dtype == int:
@@ -25,7 +23,6 @@ class SyntheticDataGenerator:
         return pd.Series(result, dtype=dtype)
 
     def _synth_attributes(self, num_rows, seed=None):
-        """Create a DataFrame with synthetic attributes."""
         attrs = pd.DataFrame()
         attrs["population"] = self._random_series(num_rows, low=50, high=5000, dtype=int, seed=seed)
         attrs["median_age"] = self._random_series(num_rows, low=18, high=80, dtype=float, seed=None if seed is None else seed + 1)
@@ -45,7 +42,6 @@ class SyntheticDataGenerator:
         return attrs
 
     def create_synthetic_datasets(self, shapefile_path, output_dir, num_copies=5, file_format="shapefile", base_seed=42):
-        """Write polygon datasets with synthetic attributes."""
         if not os.path.exists(output_dir):
             os.makedirs(output_dir, exist_ok=True)
 
@@ -76,7 +72,6 @@ class SyntheticDataGenerator:
                 print(f"wrote {out_path}")
 
     def _random_points_in_polygon(self, poly, count, seed=None):
-        """Uniform random points inside a polygon."""
         rng = np.random.default_rng(seed)
         minx, miny, maxx, maxy = poly.bounds
         points = []
@@ -91,7 +86,6 @@ class SyntheticDataGenerator:
         return points
 
     def _grid_points_in_polygon(self, poly, count, seed=None):
-        """Regular grid of approximately count points."""
         area = poly.area
         if count <= 0:
             return []
@@ -116,7 +110,6 @@ class SyntheticDataGenerator:
         return pts
 
     def _poisson_points_in_polygon(self, poly, count, seed=None):
-        """Simple Poisson-disk sampling approximation inside a polygon."""
         rng = np.random.default_rng(seed)
         area = poly.area
         if count <= 0:
@@ -148,7 +141,6 @@ class SyntheticDataGenerator:
         return pts
 
     def _spectral_points_in_polygon(self, poly, count, seed=None):
-        """Jittered grid sampling."""
         area = poly.area
         if count <= 0:
             return []
@@ -175,7 +167,6 @@ class SyntheticDataGenerator:
         return pts
 
     def _allocate_integer_counts(self, weights, total):
-        """Allocate total integers proportionally to weights (largest remainder)."""
         total = int(total)
         if total <= 0:
             return np.zeros(len(weights), dtype=int)
@@ -204,14 +195,12 @@ class SyntheticDataGenerator:
         return poly.representative_point()
 
     def _sample_one_point_in_geometry(self, geom, seed=None):
-        """Sample one point inside any Polygon or MultiPolygon geometry."""
         pts = self._random_points_in_polygon(geom, 1, seed=seed)
         if pts:
             return pts[0]
         return geom.representative_point()
 
     def _build_cluster_spec(self, g, primary_clusters=2, secondary_clusters=2, seed=42):
-        """Create cluster centers (ground truth) from polygon geometries."""
         rng = np.random.default_rng(seed)
         total_clusters = int(primary_clusters) + int(secondary_clusters)
 
@@ -256,7 +245,6 @@ class SyntheticDataGenerator:
         return clusters
 
     def _build_cluster_spec_map(self, g, primary_clusters=2, secondary_clusters=2, seed=42):
-        """Create map-wide cluster centers that are not tied to one region."""
         rng = np.random.default_rng(seed)
         total_clusters = int(primary_clusters) + int(secondary_clusters)
 
@@ -294,7 +282,6 @@ class SyntheticDataGenerator:
         return clusters
 
     def _sample_clustered_points_in_geometry(self, geom, clusters, total, seed=42):
-        """Sample clustered points over full map geometry from Gaussian kernels."""
         total = int(total)
         if total <= 0 or not clusters:
             return []
@@ -347,7 +334,6 @@ class SyntheticDataGenerator:
         return points
 
     def _attach_poly_ids(self, points, g):
-        """Attach source polygon IDs to map-wide sampled points using spatial join."""
         if not points:
             return []
 
@@ -369,7 +355,6 @@ class SyntheticDataGenerator:
         cluster_intensity=0.70,
         primary_split=0.7058823529,
     ):
-        """Build one shared per-polygon allocation using distance-decay clusters."""
         n = len(g)
         total_points = int(total_points)
         if n == 0 or total_points <= 0:
@@ -448,7 +433,6 @@ class SyntheticDataGenerator:
         cluster_intensity_max_pct=70.0,
         base_seed=42,
     ):
-        """Create clustered point datasets using shared polygon allocations."""
         methods = ["random", "grid", "poisson", "spectral"]
         samplers = {
             "random": self._random_points_in_polygon,
@@ -551,8 +535,6 @@ class SyntheticDataGenerator:
                         clustered_quota,
                         seed=seed + (method_idx * 10000),
                     )
-                    # Poisson is expensive at large n over full-map geometry;
-                    # keep map-wide runs responsive with a uniform fallback.
                     if method == "poisson":
                         background_pts = self._random_points_in_polygon(
                             map_geom,
